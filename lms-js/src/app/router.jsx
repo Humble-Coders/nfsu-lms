@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { ScrollToTop } from "./ScrollToTop";
 import { RouteError } from "./RouteError";
 import { PublicLayout } from "./layouts/PublicLayout";
@@ -21,7 +21,8 @@ import { AdminEventDetail } from "@/features/admin/AdminEventDetail";
 import { VerifyCertificate } from "@/features/verify/VerifyCertificate";
 import { AboutNFSU } from "@/features/marketing/AboutNFSU";
 import { SignIn } from "@/features/auth/SignIn";
-import { SignUp } from "@/features/auth/SignUp";
+import { AdminSignIn } from "@/features/auth/AdminSignIn";
+import { ProgramPicker } from "@/features/application/ProgramPicker";
 import { LearnerDashboard } from "@/features/dashboard/LearnerDashboard";
 import { MyCourses } from "@/features/dashboard/MyCourses";
 import { ExamsHub } from "@/features/exams/ExamsHub";
@@ -48,6 +49,12 @@ import { AuditLog } from "@/features/admin/AuditLog";
 import { AdminSettings } from "@/features/admin/AdminSettings";
 import { NotFound } from "@/features/misc/NotFound";
 import { Placeholder } from "@/features/misc/Placeholder";
+import { ApplicationForm } from "@/features/application/ApplicationForm";
+import { VerifyIdentity } from "@/features/application/VerifyIdentity";
+import { EnrolPayment } from "@/features/application/EnrolPayment";
+import { MyApplications } from "@/features/application/MyApplications";
+import { ApplicationStatus } from "@/features/application/ApplicationStatus";
+import { ApplicationReview } from "@/features/admin/ApplicationReview";
 
 function Root() {
   return (
@@ -75,6 +82,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Landing /> },
           { path: "courses", element: <CourseCatalog /> },
           { path: "courses/:slug", element: <CourseDetail /> },
+          { path: "apply", element: <ProgramPicker /> },
           { path: "events", element: <EventsList /> },
           { path: "events/:slug", element: <EventDetail /> },
           { path: "verify", element: <VerifyCertificate /> },
@@ -92,8 +100,10 @@ export const router = createBrowserRouter([
 
       // ---- Auth ----
       { path: "sign-in", element: <SignIn /> },
-      { path: "sign-up", element: <SignUp /> },
-      { path: "reset-password", element: soon("Reset password", "Password reset via email.", null, "/sign-in", "Back to sign in") },
+      // Students have no separate sign-up: the email-code sign-in creates the account.
+      { path: "sign-up", element: <Navigate to="/sign-in" replace /> },
+      { path: "admin/sign-in", element: <AdminSignIn /> },
+      { path: "reset-password", element: soon("Reset password", "Staff password reset via email.", null, "/admin/sign-in", "Back to staff sign in") },
 
       // ---- Authenticated app ----
       {
@@ -104,6 +114,8 @@ export const router = createBrowserRouter([
             children: [
               { path: "dashboard", element: <LearnerDashboard /> },
               { path: "dashboard/courses", element: <MyCourses /> },
+              { path: "dashboard/applications", element: <MyApplications /> },
+              { path: "dashboard/applications/:id", element: <ApplicationStatus /> },
               { path: "dashboard/exams", element: <ExamsHub /> },
               { path: "dashboard/certificates", element: <MyCertificates /> },
               { path: "dashboard/cohort", element: <CohortView /> },
@@ -114,6 +126,9 @@ export const router = createBrowserRouter([
             ],
           },
           { path: "checkout/:slug", element: <Checkout /> },
+          { path: "apply/:slug", element: <ApplicationForm /> },
+          { path: "application/:id/verify", element: <VerifyIdentity /> },
+          { path: "application/:id/enrol", element: <EnrolPayment /> },
           { path: "learn/:slug", element: <CoursePlayer /> },
           { path: "exam/:courseId", element: <ExamRunner /> },
           { path: "certificate/:id", element: <CertificateView /> },
@@ -123,7 +138,7 @@ export const router = createBrowserRouter([
 
       // ---- Instructor workspace ----
       {
-        element: <ProtectedRoute roles={[ROLES.INSTRUCTOR, ROLES.ADMIN]} />,
+        element: <ProtectedRoute roles={[ROLES.INSTRUCTOR, ROLES.ADMIN]} redirectTo="/admin/sign-in" />,
         children: [
           {
             element: <DashboardLayout nav={INSTRUCTOR_NAV} />,
@@ -144,13 +159,14 @@ export const router = createBrowserRouter([
 
       // ---- Admin console ----
       {
-        element: <ProtectedRoute roles={[ROLES.STAFF, ROLES.ADMIN]} />,
+        element: <ProtectedRoute roles={[ROLES.STAFF, ROLES.ADMIN]} redirectTo="/admin/sign-in" />,
         children: [
           {
             element: <DashboardLayout nav={ADMIN_NAV} />,
             children: [
               { path: "admin", element: <AdminOverview /> },
               { path: "admin/finance", element: <PayoutLedger /> },
+              { path: "admin/applications", element: <ApplicationReview /> },
               { path: "admin/users", element: <UserManagement /> },
               { path: "admin/courses", element: <CourseModeration /> },
               { path: "admin/coupons", element: <Coupons /> },
